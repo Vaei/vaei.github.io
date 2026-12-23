@@ -139,15 +139,18 @@ const unslugify = function (slug) { return slug.trim().toLowerCase().replace(/-/
 const showPage = function (pageName) {
 
   let found = false;
+  let navName = pageName;
 
   for (let i = 0; i < pages.length; i++) {
     const match = pages[i].dataset.page === pageName;
     pages[i].classList.toggle("active", match);
     found = found || match;
+    // a page without its own tab highlights the tab it was opened from
+    if (match && pages[i].dataset.parent) navName = pages[i].dataset.parent;
   }
 
   for (let i = 0; i < navigationLinks.length; i++) {
-    navigationLinks[i].classList.toggle("active", navigationLinks[i].innerText.toLowerCase() === pageName);
+    navigationLinks[i].classList.toggle("active", navigationLinks[i].innerText.toLowerCase() === navName);
   }
 
   return found;
