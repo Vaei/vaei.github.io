@@ -1,10 +1,24 @@
 # How I built Lila with AI agents
 
-Lila is a free, source-available 3D app for making game assets, with a pipeline made for Unreal Engine. It covers modelling, UVs, sculpting, texturing, rigging and animation. I'm the only developer. I'm a network gameplay engineer with over 10 years of C++, and I used Maya for 14 years. Lila is the app I wanted to use instead.
+Lila is a free, source-available 3D app for making the characters, props and worlds in games. Artists use it for the same work as Maya or Blender. I'm the only developer. I'm a network gameplay engineer with over 10 years of C++, and I used Maya for 14 years. Lila is the app I wanted to use instead.
 
 I'm available for remote work: [email me](mailto:jaredtaylor.99@gmail.com).
 
-I started in October 2026 and build it with Claude Code. This is where it was two months in, on 23 December:
+## What Lila does
+
+An artist can take a game asset from a first shape to a finished model in Lila, then send it to the game engine:
+
+- **Modelling and sculpting:** you can build hard-surface models or sculpt freely. Lila can pick which edges to bevel, and it rebuilds messy meshes with clean polygons.
+- **UVs and texturing:** Lila unwraps a model, bakes its maps on the GPU and lets you paint materials directly on it.
+- **Rigging and animation:** rig templates build a skeleton for people and animals. You can use IK and FK on the same arm at once.
+- **World building:** you can generate terrain and towns, then dress a scene by dropping props into place with physics.
+- **Unreal Engine:** a live link updates the asset in Unreal when you save in Lila.
+
+Studios can extend it with Python or C++. There are clips of the tools on [Lila's website](https://lila-3d.github.io).
+
+## Two months in
+
+I started in October 2026 and build it with Claude Code. This is where it was on 23 December:
 
 | | |
 |---|---|
@@ -47,7 +61,7 @@ I think a lot of older software can be replaced this way. It takes an engineer w
 
 ## People are using it
 
-I had almost no following when I released Lila. I tried one ad to see if it would matter, and cancelled it because it made no difference. It's an early alpha, and the download page warns about crashes. The installer isn't code-signed either, so Windows warns that it might put your PC at risk, and you have to click through that to install it.
+I had almost no following when I released Lila. I tried one ad to see if it would matter, and cancelled it because it made no difference. It's an early alpha, and the download page warns about crashes.
 
 **People in 44 countries have installed it anyway**, and about one in four (33 of 139) opened it again a week or more after their first day. That counts installs that share usage statistics and are at least a week old.
 
@@ -75,14 +89,6 @@ I decide what gets built, how it should work for an artist, and whether it's goo
 
 When an agent says a feature is finished, I use it on my own real projects. I send back what I want changed, and we repeat that until it meets my exact spec. I make game assets myself, so that is also the standard I think users expect.
 
-Passing tests isn't enough. Quad Remesh rebuilds a sculpt with clean polygons, and over one run of changes its test scores improved while the edge loops around a character's mouth disappeared. I went back to the earlier version. Remesh changes are now compared side by side on real models.
-
-## A design I rejected
-
-Lila can generate the streets of a town. The agent's first design built each street as its own strip of mesh, then patched the gaps where streets met. It kept producing holes, spikes and overlaps at junctions, and each time the agent tuned the patches.
-
-After several rounds I rejected the approach, because the design itself was the problem. Separate strips don't share edges, so each junction was a special case. I had the agent replace it. The new version merges all the road shapes into one region first and builds the mesh from that, so streets and junctions share the same edges. Curbs come from the outline of the region.
-
 ## Skills I built for the agents
 
 A skill is a set of instructions, references and scripts that an agent loads before a certain kind of work. When I correct an agent on something that will come up again, the correction goes into a skill or a project rule so later sessions follow it. I use these two the most on Lila:
@@ -90,27 +96,31 @@ A skill is a set of instructions, references and scripts that an agent loads bef
 - **UX:** the agent has to list every control in a panel, how often it's used and what's wrong with the layout before it changes any code. It's allowed to remove, merge and move controls. Without that, agents tended to polish a cluttered layout and leave the clutter.
 - **Docs:** the agent writes for someone who wants to get a feature working quickly. It checks that the commands and menu paths on a page really exist, and scripts flag wordy or machine-sounding sentences.
 
-## Working in parallel
-
-Several agents often work on the codebase at once, each with its own build folder. In November I built [Clod](https://github.com/Vaei/clod), a Windows app for running many Claude Code sessions side by side. It shows which sessions need an answer from me, and I can queue a prompt to run when another session finishes.
-
-![Clod with nine Lila sessions in the sidebar and one open](assets/images/clod_screenshot.webp)
-
 ## Getting users to report problems
 
 Crash reports, usage statistics and in-app issue reports tell me what to fix.
 
 No crash reports arrived from the first releases. Sending one was easy to miss, because the button was one of several in the crash window and only appeared if you had turned reports on. I had the window redesigned so "Send Report and Restart Lila" is the first thing you see, and Lila now asks about crash reports once at startup. About 110 have arrived since. You can still choose not to send them, and names and file paths are removed first.
 
-## "Check issues"
+## Running many agents, day and night
 
-When I type "check issues", an agent reads the new reports on Discord and GitHub. It investigates each one, fixes what it can and tells the reporter what happened. Feature requests come to me first.
+Several agents often work on the codebase at once, each with its own build folder. I built [Clod](https://github.com/Vaei/clod), a Windows app that runs many Claude Code sessions side by side and shows which ones need an answer from me.
 
-"Check issues overnight" repeats the check every hour while I sleep, and also looks at crash reports in Sentry and usage statistics in PostHog. Overnight the agent doesn't change any code. It finds the likely cause, writes up a proposed fix, and asks the reporter for details if it needs them. I go through the proposals in the morning and choose what gets fixed.
+![Clod with nine Lila sessions in the sidebar and one open](assets/images/clod_screenshot.webp)
+
+When I type "check issues", an agent works through the new reports on Discord and GitHub, fixes what it can and tells the reporter what happened. Feature requests come to me first.
+
+"Check issues overnight" repeats that every hour while I sleep, and also covers crash reports and usage statistics. Overnight the agent doesn't change any code. It writes up the likely cause and a proposed fix, and I choose what gets fixed in the morning.
 
 ## What I learned
 
-The agents are fast, but they don't know when something is wrong. Knowing that takes engineering experience, and using the app for real work.
+These apply to any project where agents write the code:
+
+- **When fixes keep failing, question the design.** An agent will patch the same problem for as long as you let it. Lila's street generator built each street as a separate strip, and the agent kept patching holes where they met. After several rounds I rejected the design. The new one merges the road shapes first, so streets and junctions share the same edges and there are no gaps to patch.
+- **A better score can hide a worse result.** The tool that rebuilds meshes scored higher in its tests after one run of changes, but it had lost the detail around a character's mouth. I went back to the earlier version, and changes to it are now compared side by side on real models.
+- **Give agents a way to see their own mistakes.** An agent can only fix what it can see. I made Lila report what changed and what was off after each step. In another project that could be logs, tests or clearer error messages.
+
+The agents are fast, but they don't know when something is wrong. Knowing that takes engineering experience, and using the product for real work.
 
 They also don't understand how people want to interact with software. That takes an experienced human who owns the vision and keeps iterating on the software until it feels right to use.
 
