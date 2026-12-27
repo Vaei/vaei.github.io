@@ -136,6 +136,20 @@ const pages = document.querySelectorAll("[data-page]");
 const slugify = function (text) { return text.trim().toLowerCase().replace(/\s+/g, "-"); }
 const unslugify = function (slug) { return slug.trim().toLowerCase().replace(/-/g, " "); }
 
+// heading ids match the ones GitHub Pages generates for the markdown copy
+const headingSlug = function (text) { return slugify(text.replace(/[^\w\s-]/g, "")); }
+
+// turn each article heading into a link to itself, as #page/heading
+document.querySelectorAll(".post[data-page]").forEach(function (post) {
+  post.querySelectorAll(".post-heading").forEach(function (heading) {
+    const link = document.createElement("a");
+    heading.id = headingSlug(heading.textContent);
+    link.href = "#" + slugify(post.dataset.page) + "/" + heading.id;
+    link.append(...heading.childNodes);
+    heading.append(link);
+  });
+});
+
 const showPage = function (pageName) {
 
   let found = false;
@@ -166,6 +180,14 @@ const setLocation = function (pageName, category) {
   else location.hash = hash;
 }
 
+// scroll to the heading named by the hash, if the open article has it
+const scrollToHeading = function () {
+  const slug = location.hash.split("/")[1];
+  const heading = slug && document.querySelector(".post.active #" + CSS.escape(slug));
+  if (heading) heading.scrollIntoView();
+  return Boolean(heading);
+}
+
 const applyLocation = function () {
 
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -185,7 +207,7 @@ const applyLocation = function () {
     filterFunc(known ? category : "all");
   }
 
-  window.scrollTo(0, 0);
+  if (!scrollToHeading()) window.scrollTo(0, 0);
 
 }
 
@@ -195,3 +217,6 @@ for (let i = 0; i < navigationLinks.length; i++) {
 
 window.addEventListener("hashchange", applyLocation);
 applyLocation();
+
+// the web font changes line heights when it loads, which moves the heading
+document.fonts.ready.then(scrollToHeading);
